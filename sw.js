@@ -1,5 +1,5 @@
 /* Nail Book offline cache. Same-site files only; nothing is sent anywhere. */
-var CACHE = 'nail-book-v1';
+var CACHE = 'nail-book-v2';
 var FILES = ['./', 'index.html', 'styles.css', 'parse.js', 'model.js', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));

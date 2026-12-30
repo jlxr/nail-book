@@ -23,6 +23,9 @@
   if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
 
   var shownMonth = null;
+  var popId = null;
+  var HEART = '<svg viewBox="0 0 28 26" aria-hidden="true"><path d="M14 23.5 C6 18 2.5 13.5 2.5 9 C2.5 5.6 5 3 8.3 3 C10.6 3 12.6 4.3 14 6.3 C15.4 4.3 17.4 3 19.7 3 C23 3 25.5 5.6 25.5 9 C25.5 13.5 22 18 14 23.5 Z" fill="#FF9EB8" stroke="#5B3A29" stroke-width="2.2" stroke-linejoin="round"/><circle cx="10.6" cy="11" r="1.4" fill="#5B3A29"/><circle cx="17.4" cy="11" r="1.4" fill="#5B3A29"/><path d="M12 14 Q14 16 16 14" fill="none" stroke="#5B3A29" stroke-width="1.7" stroke-linecap="round"/><ellipse cx="8" cy="14" rx="2" ry="1.2" fill="#FF6F91" opacity="0.6"/><ellipse cx="20" cy="14" rx="2" ry="1.2" fill="#FF6F91" opacity="0.6"/></svg>';
+  var CLOUD = '<svg viewBox="0 0 72 46" aria-hidden="true"><path d="M16 40 C7 40 3 34 5 28 C6 23 11 20 16 21 C17 12 25 7 33 9 C38 3 50 3 54 11 C62 10 69 16 67 25 C70 30 67 40 58 40 Z" fill="#FFFFFF" stroke="#5B3A29" stroke-width="2.5" stroke-linejoin="round"/><path d="M25 27 Q28 30 31 27" fill="none" stroke="#5B3A29" stroke-width="2" stroke-linecap="round"/><path d="M41 27 Q44 30 47 27" fill="none" stroke="#5B3A29" stroke-width="2" stroke-linecap="round"/><path d="M33.5 33 Q36 35 38.5 33" fill="none" stroke="#5B3A29" stroke-width="2" stroke-linecap="round"/><ellipse cx="22" cy="32" rx="3" ry="1.8" fill="#FF6F91" opacity="0.5"/><ellipse cx="50" cy="32" rx="3" ry="1.8" fill="#FF6F91" opacity="0.5"/><path d="M57 4 h5 l-5 6 h5" fill="none" stroke="#FFE9A0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M64 0.5 h3.5 l-3.5 4 h3.5" fill="none" stroke="#FFE9A0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   // ---------- helpers ----------
@@ -53,7 +56,11 @@
     tick.type = 'button';
     tick.setAttribute('aria-pressed', v.paid ? 'true' : 'false');
     tick.setAttribute('aria-label', (v.paid ? 'Paid: ' : 'Not paid: ') + v.name + ', ' + niceDate(v.date));
-    tick.appendChild(el('span', 'ring'));
+    if (v.paid) {
+      var h = el('span', v.id === popId ? 'pop' : null);
+      h.innerHTML = HEART;
+      tick.appendChild(h);
+    } else tick.appendChild(el('span', 'ring'));
     tick.addEventListener('click', function () { (opts.onTick || togglePaid)(v); });
     li.appendChild(tick);
 
@@ -70,6 +77,17 @@
     body.appendChild(el('span', 'amt', v.amt != null ? money(v.amt) : (owes ? 'amount?' : '')));
     li.appendChild(body);
     return li;
+  }
+  function cloudCard(title, sub) {
+    var c = el('div', 'cloud');
+    var art = el('span');
+    art.innerHTML = CLOUD;
+    c.appendChild(art);
+    var t = el('div');
+    t.appendChild(el('div', 'cloud-title', title));
+    t.appendChild(el('div', 'cloud-sub', sub));
+    c.appendChild(t);
+    return c;
   }
   function section(title, hint, visits, cls, opts) {
     var s = el('section', 'sec' + (cls ? ' ' + cls : ''));
@@ -96,18 +114,17 @@
     var lists = $('lists');
     lists.textContent = '';
     if (!store.visits.length) {
-      var e = el('div', 'sec');
-      var ul = el('ul', 'list');
-      ul.appendChild(el('li', 'empty', 'No visits yet. Type one above, or tap Import to bring in your note.'));
-      e.appendChild(ul);
-      lists.appendChild(e);
+      lists.appendChild(cloudCard('No visits yet', 'Type one above, or tap Import to bring in your note.'));
+    } else if (!view.owes.length && store.visits.some(function (v) { return v.date < view.today; })) {
+      lists.appendChild(cloudCard('Everyone\u2019s paid up', 'Nothing owed right now.'));
     }
     if (view.owes.length) lists.appendChild(section('Owes', plural(view.owes.length, 'unpaid', 'unpaid'), view.owes, 'owes', { owes: true }));
-    if (view.upcoming.length) lists.appendChild(section('Upcoming', plural(view.upcoming.length, 'booked', 'booked'), view.upcoming));
+    if (view.upcoming.length) lists.appendChild(section('Upcoming', plural(view.upcoming.length, 'booked', 'booked'), view.upcoming, 'up'));
     view.paidGroups.forEach(function (g) {
-      var k = g.key === thisMonth ? 'Paid this month' : 'Paid in ' + monthName(g.key);
-      lists.appendChild(section(k, money(g.total), g.visits));
+      var now = g.key === thisMonth;
+      lists.appendChild(section(now ? 'Paid this month' : 'Paid in ' + monthName(g.key), money(g.total), g.visits, now ? 'paid' : 'earlier'));
     });
+    popId = null;
     backupNudge();
   }
 
@@ -127,8 +144,9 @@
 
   function togglePaid(v) {
     v.paid = !v.paid;
+    popId = v.paid ? v.id : null;
     save();
-    say(v.name + (v.paid ? ' marked paid' : ' marked not paid'));
+    say(v.name + (v.paid ? ' is paid' : ' marked not paid'));
     render();
   }
 
