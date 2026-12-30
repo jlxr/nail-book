@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nail Book">
+<title>Nail Book</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <h1>Clients</h1>
+    <div class="top-actions">
+      <button type="button" class="link" id="openImport">Import</button>
+      <button type="button" class="link" id="openBackup">Backup</button>
+    </div>
+  </header>
+
+  <p class="banner" id="installTip" hidden>Tip: add this to your Home Screen first (Share, then Add to Home Screen) and open it from there. Visits saved in Safari don't carry over to the Home Screen app.</p>
+  <p class="banner" id="backupTip" hidden></p>
+
+  <section class="cards" aria-label="Totals">
+    <div class="card">
+      <div class="card-head">
+        <button type="button" class="step" id="prevMonth" aria-label="Previous month">&#8249;</button>
+        <span class="card-label" id="monthLabel">This month</span>
+        <button type="button" class="step" id="nextMonth" aria-label="Next month">&#8250;</button>
+      </div>
+      <div class="card-big" id="monthTotal">$0</div>
+      <div class="card-sub" id="monthCount">0 paid</div>
+    </div>
+    <div class="card owed">
+      <div class="card-label">Owed</div>
+      <div class="card-big" id="owedTotal">$0</div>
+      <div class="card-sub" id="owedCount">0 clients</div>
+    </div>
+  </section>
+
+  <form class="add" id="addForm" autocomplete="off">
+    <label for="addInput" class="vh">Add a visit</label>
+    <div class="add-row">
+      <input id="addInput" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="ava nails jan 12 6pm">
+      <button type="submit" class="plus" aria-label="Add visit">+</button>
+    </div>
+    <p class="msg" id="msg" aria-live="polite">Type it like your note.</p>
+  </form>
+
+  <div id="lists"></div>
+  <p class="foot">Everything stays on this phone. Tap a circle when a client pays. Tap a visit to change or delete it.</p>
+</main>
+
+<dialog id="editDialog" class="sheet">
+  <form method="dialog" id="editForm">
+    <h2>Change visit</h2>
+    <label for="editLine">Visit</label>
+    <input id="editLine" type="text" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <label class="check"><input type="checkbox" id="editPaid"> Paid</label>
+    <p class="msg" id="editMsg"></p>
+    <div class="row">
+      <button type="button" class="danger" id="editDelete">Delete</button>
+      <span class="grow"></span>
+      <button type="button" class="ghost" id="editCancel">Cancel</button>
+      <button type="submit" class="primary" id="editSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="importDialog" class="sheet">
+  <form method="dialog" id="importForm">
+    <h2>Import from your note</h2>
+    <p class="help">In Notes, select all the lines, copy, and paste them here.</p>
+    <label for="importText" class="vh">Pasted note</label>
+    <textarea id="importText" rows="6" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ava nails jan 12 6pm&#10;bella nails dec 11 105"></textarea>
+    <div class="row"><button type="button" class="ghost" id="importPreview">Preview</button></div>
+    <div id="importResult" hidden>
+      <p class="help" id="importSummary"></p>
+      <div class="row"><button type="button" class="ghost" id="importTickPast">Tick all past visits</button></div>
+      <ul class="list" id="importList"></ul>
+      <p class="help" id="importSkipped"></p>
+    </div>
+    <div class="row">
+      <span class="grow"></span>
+      <button type="button" class="ghost" id="importCancel">Cancel</button>
+      <button type="button" class="primary" id="importAdd" disabled>Add</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="backupDialog" class="sheet">
+  <form method="dialog">
+    <h2>Backup</h2>
+    <p class="help" id="backupWhen"></p>
+    <div class="stack">
+      <button type="button" class="primary" id="backupSave">Save a backup file</button>
+      <button type="button" class="ghost" id="backupCopy">Copy as text for Notes</button>
+      <label class="ghost filebtn" for="restoreFile">Restore from a backup file</label>
+      <input type="file" id="restoreFile" accept=".json,application/json" class="vh">
+    </div>
+    <p class="msg" id="backupMsg" aria-live="polite"></p>
+    <div class="row"><span class="grow"></span><button type="button" class="ghost" id="backupClose">Done</button></div>
+  </form>
+</dialog>
+
+<script src="parse.js"></script>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
