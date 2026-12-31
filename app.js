@@ -110,7 +110,16 @@
     return niceDate(isoDate);
   }
   function monthName(key) { return MONTHFULL[+key.slice(5, 7) - 1] + (+key.slice(0, 4) !== new Date().getFullYear() ? ' ' + key.slice(0, 4) : ''); }
-  function say(text, bad) { var m = $('msg'); m.textContent = text; m.classList.toggle('bad', !!bad); }
+  // Hints show under the box only while she types; confirmations pop up briefly and go away.
+  function hint(text, bad) { var m = $('msg'); m.textContent = text || ''; m.hidden = !text; m.classList.toggle('bad', !!bad); }
+  var toastTimer = null;
+  function say(text, bad) {
+    if (bad) { hint(text, true); return; }
+    var t = $('toast');
+    t.textContent = text; t.hidden = false; t.classList.remove('out');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.add('out'); toastTimer = setTimeout(function () { t.hidden = true; }, 300); }, 2200);
+  }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function isOwed(v) { return v.date < today() && !v.paid && !v.status; }
 
@@ -221,15 +230,15 @@
     $('monthTotal').textContent = money(view.monthTotal);
     $('monthCount').textContent = plural(view.monthCount, 'paid visit', 'paid visits');
     $('owedTotal').textContent = money(view.owedTotal);
-    $('owedCount').textContent = plural(view.owedCount, 'client', 'clients') + (view.owedNoAmount ? ' \u00b7 ' + view.owedNoAmount + ' no price' : '');
+    $('owedCount').textContent = view.owedCount ? plural(view.owedCount, 'client', 'clients') + (view.owedNoAmount ? ' \u00b7 ' + view.owedNoAmount + ' no price' : '') : 'All paid up \u2665';
 
     var lists = $('lists');
     lists.textContent = '';
     if (!store.visits.length) {
-      lists.appendChild(cloudCard('No visits yet', 'Type one above, or tap Import to bring in your note.'));
+      lists.appendChild(cloudCard('No visits yet', 'Type one above, or bring in your note from the \u22EF menu.'));
     }
     if (view.owes.length) lists.appendChild(section('Owes', plural(view.owes.length, 'unpaid', 'unpaid'), view.owes, 'owes', { dated: true }));
-    else if (store.visits.some(function (v) { return v.date < view.today; })) lists.appendChild(cloudCard('Everyone\u2019s paid up', 'Nothing owed right now.'));
+
 
     if (view.todayList.length) lists.appendChild(section('Today', niceDate(view.today), view.todayList, 'today'));
     var weekHint = view.week.length ? plural(view.week.length, 'booked', 'booked') : 'nothing booked';
@@ -354,20 +363,23 @@
     var v = txt ? P.parseLine(txt) : null;
     if (v) v.paid = !!v.paid;
     showPreview($('addPreview'), v);
-    if (!txt) say('Type it like your note. A price, time or deposit finds its own spot.');
-    else if (!v) say('Keep going: a name, then the date, like ava nails jan 12 6pm');
-    else say('Looks right? Tap + to add it.');
+    if (!txt) hint('');
+    else if (!v) hint('Keep going: a name, then the date, like ava nails jan 12 6pm');
+    else hint('Looks right? Tap + to add it. Price, time and deposit find their own spot.');
   });
+  $('addInput').addEventListener('focus', function () { if (!this.value.trim()) hint('Like: ava nails jan 12 6pm, or ava removal dec 11 40'); });
+  $('addInput').addEventListener('blur', function () { if (!this.value.trim()) hint(''); });
   $('addForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var input = $('addInput');
     var v = P.parseLine(input.value);
-    if (!v) { say('Try it like: ava nails jan 12 6pm, or ava nails dec 11 105', true); return; }
+    if (!v) { hint('Try it like: ava nails jan 12 6pm, or ava nails dec 11 105', true); return; }
     v.id = newId(); v.created = Date.now(); v.paid = !!v.paid; v.src = input.value.trim().slice(0, 160);
     store.visits.push(v);
     if (!save()) { store.visits.pop(); return; }
     input.value = '';
     showPreview($('addPreview'), null);
+    hint('');
     say('Added ' + v.name + ', ' + niceDate(v.date) + (v.time ? ' at ' + v.time : '') + (v.amt != null ? ', ' + money(v.amt) : ''));
     input.blur();
     render();
@@ -550,6 +562,7 @@
   }
   $('importPast').addEventListener('change', function () { applyPastToggle(); drawImportList(); });
   $('openImport').addEventListener('click', function () {
+    if ($('moreDialog').open) $('moreDialog').close();
     $('importText').value = ''; $('importText').rows = 5; $('importResult').hidden = true; pending = []; fixes = []; marksFromPaste = null; setAdd();
     $('importDialog').showModal();
   });
@@ -606,7 +619,7 @@
     var changed = store.changedAt ? Date.parse(store.changedAt) : 0;
     var snoozed = store.snoozeUntil && Date.parse(store.snoozeUntil) > Date.now();
     if (store.visits.length >= 3 && changed > last && Date.now() - last > 7 * DAY && !snoozed) {
-      $('noticeText').textContent = (last ? 'Your last copy in Files is ' + Math.floor((Date.now() - last) / DAY) + ' days old. ' : '') + 'Save a copy to Files, so a lost or reset phone doesn\u2019t lose your book.';
+      $('noticeText').textContent = last ? 'Your copy in Files is ' + Math.floor((Date.now() - last) / DAY) + ' days old. Save a fresh one?' : 'Keep a copy in Files in case the phone is lost.';
       $('noticeNo').textContent = 'Not now'; $('noticeYes').textContent = 'Save copy';
       noticeAction = function (yes) {
         if (yes) saveToFiles(function () { render(); });

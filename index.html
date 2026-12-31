@@ -33,8 +33,7 @@
     </svg>
     <h1>Nail Book</h1>
     <div class="top-actions">
-      <button type="button" class="pill" id="openImport">Import</button>
-      <button type="button" class="pill round" id="openMore" aria-label="Backups and more">&#8943;</button>
+      <button type="button" class="pill round" id="openMore" aria-label="Menu: import and backups">&#8943;</button>
     </div>
   </header>
 
@@ -61,11 +60,11 @@
     <form class="add" id="addForm" autocomplete="off">
       <label for="addInput" class="vh">Add a visit</label>
       <div class="add-row">
-        <input id="addInput" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="ava nails jan 12 6pm">
+        <input id="addInput" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Type a visit here…">
         <button type="submit" class="plus" aria-label="Add visit">+</button>
       </div>
       <ul class="list preview" id="addPreview" hidden aria-live="polite"></ul>
-      <p class="msg" id="msg" aria-live="polite">Type it like your note. A price, time or deposit finds its own spot.</p>
+      <p class="msg" id="msg" aria-live="polite" hidden></p>
     </form>
 
     <div id="lists"></div>
@@ -85,8 +84,9 @@
     <div id="calDay"></div>
   </section>
 
-  <p class="foot" id="foot">Everything stays on this phone, and a copy is saved here after every change. Tap a circle when a client pays. Tap a visit to change it.</p>
 </main>
+
+<p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 
 <nav class="tabs" aria-label="Views">
   <button type="button" class="tab on" id="tabBook" aria-pressed="true">
@@ -145,17 +145,21 @@
 
 <dialog id="moreDialog" class="sheet">
   <form method="dialog">
-    <h2>Backups</h2>
+    <div class="sheet-head"><h2>Menu</h2><button type="button" class="ghost small" id="moreClose">Done</button></div>
+    <div class="stack">
+      <button type="button" class="primary" id="openImport">Import from your note</button>
+    </div>
+    <h3 class="menu-h">Backups</h3>
     <p class="help" id="backupWhen"></p>
     <div class="stack">
-      <button type="button" class="primary" id="backupSave">Save a copy to Files</button>
+      <button type="button" class="ghost" id="backupSave">Save a copy to Files</button>
       <button type="button" class="ghost" id="backupCopy">Copy as text for Notes</button>
       <label class="ghost filebtn" for="restoreFile">Restore from a file</label>
       <input type="file" id="restoreFile" accept=".json,application/json" class="vh">
     </div>
     <details class="copies" id="copiesBox"><summary>Earlier copies on this phone</summary><ul class="list" id="copiesList"></ul></details>
     <p class="msg" id="backupMsg" aria-live="polite"></p>
-    <div class="row"><span class="grow"></span><button type="button" class="ghost" id="moreClose">Done</button></div>
+    <p class="help small-print">Everything stays on this phone. Tap a circle when a client pays, and tap a visit to change it.</p>
   </form>
 </dialog>
 
