@@ -82,14 +82,18 @@
     }
     var t = rest.toLowerCase().replace(/[\u2013\u2014]/g, '-').replace(/(\d)\s*-\s*(\d)/g, '$1-$2').replace(/[,;]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!t) return null;
-    var re = new RegExp('^(.*?)\\s*\\b' + MONTH_RE + '\\s*(\\d{1,2})(?:st|nd|rd|th)?(?![\\d:])(.*)$');
+    var re = new RegExp('^(.*?)\\s*\\b' + MONTH_RE + '\\s*(\\d{1,2})(?:st|nd|rd|th)?(?![\\d:])(?:\\s+(20\\d\\d)(?![\\d:.]))?(.*)$');
     var m = t.match(re);
     if (!m) return null;
     var month = MONTHS[m[2]], day = parseInt(m[3], 10);
+    var year = m[4] ? +m[4] : null; // "dec 11 2026": a year typed right after the day
+    m[4] = m[5];
     if (!(day >= 1 && day <= daysIn(2028, month))) return null; // Feb 29 is checked again once the year is known
 
     // name and service come before the date
     var words = m[1].trim().split(' ').filter(Boolean);
+    // a year can sit anywhere: "2026 ava nails dec 11" or "ava nails dec 11 105 2026"
+    words = words.filter(function (w) { if (!year && /^20[2-3]\d$/.test(w)) { year = +w; return false; } return true; });
     if (!words.length) return null;
     if (words.length === 1 && SERVICE_WORDS.indexOf(words[0]) !== -1) return null;
     var si = -1;
@@ -130,6 +134,7 @@
       if (tok === 'service' && /^(exchange|trade)$/.test(next)) { status = 'exchange'; k++; continue; }
       if (/^(exchange|trade)$/.test(tok)) { status = 'exchange'; continue; }
 
+      if (!year && /^20[2-3]\d$/.test(tok)) { year = +tok; continue; } // 202x is the year, never a price
       var dollar = tok.match(/^\$(\d+(?:\.\d{1,2})?)\$?$/) || tok.match(/^(\d+(?:\.\d{1,2})?)\$$/);
       if (dollar) { money.push({ i: k, val: parseFloat(dollar[1]), dollar: true }); continue; }
       var plain = tok.match(/^(\d+(?:\.\d{1,2})?)$/);
@@ -187,7 +192,8 @@
       note: notes.join(' ').replace(/\s+/g, ' ').trim().slice(0, 80),
       status: status,
       mark: mark,
-      leadMark: leadMark
+      leadMark: leadMark,
+      year: year
     };
   }
   function money0(n) { return '$' + (Math.round(n * 100) / 100); }
@@ -203,7 +209,7 @@
     var p = parseParts(text);
     if (!p) return null;
     var near = opts.near != null ? opts.near : startOf(opts.today);
-    return finish(p, nearestYear(p.mon, p.day, near));
+    return finish(p, p.year || nearestYear(p.mon, p.day, near));
   }
 
   // ---------- a whole pasted note ----------
@@ -217,6 +223,7 @@
       // A line with a price and no time or deposit is a visit that already happened.
       if (p.amt != null && !p.time && !p.dep && !p.status) limit = Math.min(limit, t0);
       var cs = candidates(p.mon, p.day, ty), pick = null;
+      if (p.year) { cs = [{ y: p.year, ms: dayMs(p.year, p.mon, p.day) }]; limit = Infinity; } // the year she typed wins
       cs.forEach(function (c) { if (c.ms <= limit && (!pick || c.ms > pick.ms)) pick = c; });
       if (!pick) pick = cs[0];
       if (prev != null && prev <= t0 && pick.ms > prev + DAY) back++; // a past line newer than the one above it
@@ -276,6 +283,7 @@
     if (v.status === 'noshow') bits.push('no show');
     if (v.status === 'exchange') bits.push('service exchange');
     bits.push(MON[p.m].toLowerCase() + ' ' + p.d);
+    if (Math.abs(isoToMs(v.date) - startOf()) > 200 * DAY) bits.push(String(p.y)); // a far-off date keeps its year when edited
     if (v.time) bits.push(v.time.replace('\u2013', '-'));
     if (v.amt != null) bits.push(String(v.amt));
     if (v.dep) {

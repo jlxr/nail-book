@@ -175,4 +175,34 @@ t('backup files: old and new', function () {
   assert.strictEqual(old[0].time, '6pm'); assert.strictEqual(old[0].dep.sent, true);
 });
 
+// ---------- a year typed after the day ----------
+t('year after the day is the year, not the price', function () {
+  var a = p('ava nails dec 11 2026 100'); assert.strictEqual(a.date, '2026-12-11'); assert.strictEqual(a.amt, 100);
+  var b = p('bea nails jan 12 2027 6pm'); assert.strictEqual(b.date, '2027-01-12'); assert.strictEqual(b.amt, null); assert.strictEqual(b.time, '6pm');
+  var c = p('cy nails jan 20 2026 95'); assert.strictEqual(c.date, '2026-01-20'); assert.strictEqual(c.amt, 95);
+  assert.strictEqual(p('eli nails dec 11 105 2026').amt, 105); assert.strictEqual(p('eli nails dec 11 105 2026').date, '2026-12-11');
+  assert.strictEqual(p('2026 eli nails jan 3 80').date, '2026-01-03'); assert.strictEqual(p('2026 eli nails jan 3 80').name, 'Eli');
+  assert.strictEqual(p('eli nails jan 3 6:45 2027 deposit sent').time, '6:45'); assert.strictEqual(p('eli nails jan 3 6:45 2027 deposit sent').date, '2027-01-03');
+  assert.strictEqual(p('eli nails dec 11 $2026').amt, 2026);
+  var r = P.parseNote('ava nails jan 12 2027 6pm\nbea nails dec 30 2026 105\ncy nails jan 20 2026 95\ndi nails dec 20 2025', { today: DEC31 });
+  assert.deepStrictEqual(r.visits.map(function (v) { return v.date + ' ' + v.amt; }), ['2027-01-12 null', '2026-12-30 105', '2026-01-20 95', '2025-12-20 null']);
+});
+t('repair: visits priced as a year are read again, repeats of older visits go', function () {
+  var old1 = mk('ava nails jan 12 6pm', false, 1); old1.id = 'o1';
+  var old2 = mk('bea nails dec 11 100', true, 2); old2.id = 'o2';
+  var bad = [ // what the first import saved from a paste with years
+    { id: 'n1', name: 'Ava', svc: 'nails', date: '2027-01-12', time: '6pm', tmin: 1080, amt: 2027, dep: null, note: '', status: '', paid: false, created: 10, src: 'ava nails jan 12 2027 6pm' },
+    { id: 'n2', name: 'Bea', svc: 'nails', date: '2026-12-11', time: null, tmin: null, amt: 100, dep: null, note: '', status: '', paid: true, created: 11, src: 'bea nails dec 11 2026 100' },
+    { id: 'n3', name: 'Cy', svc: 'nails', date: '2027-12-03', time: null, tmin: null, amt: 2026, dep: null, note: '', status: '', paid: false, created: 12, src: 'cy nails dec 3 2026' },
+    { id: 'n4', name: 'Di', svc: 'nails', date: '2027-01-20', time: null, tmin: null, amt: 2026, dep: null, note: '', status: '', paid: false, created: 13, src: 'di nails jan 20 2026 95' }
+  ];
+  var r = M.repairYearPrices([old1, old2].concat(bad));
+  var by = {}; r.visits.forEach(function (v) { by[v.id] = v; });
+  assert.ok(by.o1 && by.o2 && !by.n1 && !by.n2);
+  assert.strictEqual(by.n3.date, '2026-12-03'); assert.strictEqual(by.n3.amt, null);
+  assert.strictEqual(by.n4.date, '2026-01-20'); assert.strictEqual(by.n4.amt, 95);
+  assert.strictEqual(r.removed, 2); assert.strictEqual(r.fixed, 3);
+  var again = M.repairYearPrices(r.visits); assert.strictEqual(again.removed, 0);
+});
+
 console.log(n + ' tests passed');

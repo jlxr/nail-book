@@ -63,6 +63,17 @@
     }
   }
   var store = load();
+  // One-time clean-up of a paste that had a year after each date (read as a price before this fix).
+  if (!store.repairedYearPrice) {
+    var rep = M.repairYearPrices(store.visits);
+    store.repairedYearPrice = new Date().toISOString();
+    if (rep.fixed || rep.removed) {
+      addCopy(store.visits, 'Before the year fix');
+      store.visits = rep.visits;
+      if (!store.notice) store.notice = { kind: 'yearprice', fixed: rep.fixed, removed: rep.removed };
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* saved again on the next change */ }
+  }
   if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
 
   var tab = 'book';
@@ -569,6 +580,22 @@
         if (!yes) {
           var c = readCopies().filter(function (x) { return x.label === 'Before the update'; })[0];
           if (c && window.confirm('Put the years back the way they were?')) { store.visits = c.visits; }
+          else if (!c) { window.alert('The earlier copy isn\u2019t on this phone any more.'); }
+        }
+        store.notice = null; save(); render();
+      };
+      box.hidden = false; return;
+    }
+    if (n && n.kind === 'yearprice') {
+      var bits = [];
+      if (n.fixed) bits.push(plural(n.fixed, 'visit', 'visits') + ' from your last import had the year read as the price, so ' + (n.fixed === 1 ? 'it\u2019s' : 'they\u2019re') + ' fixed');
+      if (n.removed) bits.push(plural(n.removed, 'repeat', 'repeats') + ' of visits already in your book ' + (n.removed === 1 ? 'was' : 'were') + ' taken out');
+      $('noticeText').textContent = 'Nail Book got a fix. ' + bits.join(', and ') + '.';
+      $('noticeNo').textContent = 'Undo'; $('noticeYes').textContent = 'Looks good';
+      noticeAction = function (yes) {
+        if (!yes) {
+          var c = readCopies().filter(function (x) { return x.label === 'Before the year fix'; })[0];
+          if (c && window.confirm('Put your book back the way it was before this fix?')) { store.visits = c.visits; }
           else if (!c) { window.alert('The earlier copy isn\u2019t on this phone any more.'); }
         }
         store.notice = null; save(); render();

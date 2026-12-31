@@ -172,7 +172,41 @@
     return { visits: visits, fixed: fixed, ticked: ticked, before: before };
   }
 
-  var api = { buildView: buildView, calendarMonth: calendarMonth, shiftMonth: shiftMonth, matchImport: matchImport, readBackup: readBackup, migrateV1: migrateV1, upgradeOne: upgradeOne, todayIso: todayIso, addDays: addDays, sum: sum, monthKey: monthKey, byWhenAsc: byWhenAsc };
+  // ---------- one-time repair: a paste with a year after each date ----------
+  // The first import of Nail Book 2 read "dec 11 2026" as a price of $2026. Each imported visit kept
+  // the line it came from, so it can be read again. Then any visit that is now the same as one already
+  // in the book (same name, day, time, price) is a repeat from that paste and is removed; the older
+  // visit, with her own paid tick, is the one kept.
+  function repairYearPrices(visits) {
+    var out = visits.map(function (v) { return Object.assign({}, v, { dep: v.dep ? Object.assign({}, v.dep) : null }); });
+    var fixed = 0, fromYearLine = {};
+    out.forEach(function (v) {
+      if (!v.src) return;
+      var parts = P.parseParts(v.src);
+      if (!parts || !parts.year) return;
+      fromYearLine[v.id] = true;
+      var n = P.parseLine(v.src);
+      if (!n) return;
+      var before = JSON.stringify([v.date, v.amt, v.time, v.dep, v.note, v.status, v.svc]);
+      ['name', 'svc', 'date', 'time', 'tmin', 'amt', 'dep', 'note', 'status'].forEach(function (k) { v[k] = n[k]; });
+      if (JSON.stringify([v.date, v.amt, v.time, v.dep, v.note, v.status, v.svc]) !== before) fixed++;
+    });
+    var groups = {};
+    out.forEach(function (v) { var k = P.sameKey(v); (groups[k] = groups[k] || []).push(v); });
+    var drop = {}, removed = 0;
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k];
+      if (g.length < 2) return;
+      g.sort(function (a, b) {
+        var ya = fromYearLine[a.id] ? 1 : 0, yb = fromYearLine[b.id] ? 1 : 0;
+        return ya - yb || (a.created || 0) - (b.created || 0);
+      });
+      g.slice(1).forEach(function (v) { if (fromYearLine[v.id]) { drop[v.id] = true; removed++; } });
+    });
+    return { visits: out.filter(function (v) { return !drop[v.id]; }), fixed: fixed, removed: removed };
+  }
+
+  var api = { repairYearPrices: repairYearPrices, buildView: buildView, calendarMonth: calendarMonth, shiftMonth: shiftMonth, matchImport: matchImport, readBackup: readBackup, migrateV1: migrateV1, upgradeOne: upgradeOne, todayIso: todayIso, addDays: addDays, sum: sum, monthKey: monthKey, byWhenAsc: byWhenAsc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NBModel = api;
 })(this);
