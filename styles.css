@@ -186,6 +186,6 @@ details.fold[open]>summary .hint.show::after{content:'Hide'}
 .primary:disabled{opacity:.45}
 .ghost{background:var(--panel2);color:var(--text);border:2px solid var(--ink)}
 .danger{background:none;border:0;color:var(--danger);padding:0 4px}
-.filebtn{margin:0!important;color:var(--text)!important;font-size:17px!important;cursor:pointer}
+.filebtn{display:flex!important;margin:0!important;color:var(--text)!important;font-size:17px!important;cursor:pointer}
 #importList{margin-top:8px;box-shadow:none}
 #importList .item{padding-right:12px}
