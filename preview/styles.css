@@ -149,7 +149,7 @@ details.fold[open]>summary .hint.show::after{content:'Hide'}
 .tab.on{background:var(--panel);color:var(--text);border-color:var(--ink);box-shadow:0 2px 0 var(--ink)}
 .foot{margin:20px 6px 0;font-size:12px;color:var(--muted);line-height:1.4}
 .sheet{width:min(520px,100vw);max-width:100vw;margin:auto auto 0;border:2.5px solid var(--ink);border-bottom:0;border-radius:24px 24px 0 0;background:var(--panel);color:var(--text);padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
-.sheet.top{margin:calc(env(safe-area-inset-top) + 8px) auto auto;width:min(520px,calc(100vw - 16px));border:2.5px solid var(--ink);border-radius:24px;padding:16px 16px 14px;max-height:calc(100vh - env(safe-area-inset-top) - 16px);max-height:calc(100dvh - env(safe-area-inset-top) - 16px);overflow-y:auto}
+.sheet.at-top{margin:calc(env(safe-area-inset-top) + 8px) auto auto;width:min(520px,calc(100vw - 16px));border:2.5px solid var(--ink);border-radius:24px;padding:16px 16px 14px;max-height:calc(100vh - env(safe-area-inset-top) - 16px);max-height:calc(100dvh - env(safe-area-inset-top) - 16px);overflow-y:auto}
 .sheet.tall{min-height:min(560px,80vh)}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sheet-head h2{margin:0!important}
