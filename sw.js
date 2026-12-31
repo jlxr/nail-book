@@ -1,7 +1,7 @@
 /* Nail Book offline cache. Same-site files only; nothing is sent anywhere.
    Online, each file comes fresh from the site (so an update shows on the next open);
    offline, the copy on the phone is used. Her visits are never in this cache. */
-var CACHE = 'nail-book-v7';
+var CACHE = 'nail-book-v8';
 var FILES = ['./', 'index.html', 'styles.css', 'parse.js', 'model.js', 'app.js'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));

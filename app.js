@@ -167,7 +167,13 @@
     if (meta.childNodes.length) txt.appendChild(meta);
     body.appendChild(txt);
 
-    var right = el('span', 'right');
+    // The right side is its own button: tapping the price changes just the price, right there.
+    var right = el(interactive ? 'button' : 'span', 'right' + (interactive ? ' price-btn' : ''));
+    if (interactive) {
+      right.type = 'button';
+      right.setAttribute('aria-label', (v.amt != null ? 'Change price ' + money(v.amt) : 'Add a price') + ' for ' + v.name);
+      right.addEventListener('click', function (ev) { ev.stopPropagation(); editPrice(v, li, right); });
+    }
     if (v.amt != null) right.appendChild(el('span', 'amt', money(v.amt)));
     else if (timeRight) right.appendChild(el('span', 'amt time-big', v.time));
     else if (v.status === 'noshow') right.appendChild(el('span', 'amt soft', 'No show'));
@@ -176,9 +182,34 @@
     var dc = depChip(v);
     if (dc) right.appendChild(dc);
     if (v.amt != null && v.status) right.appendChild(chip('other', v.status === 'noshow' ? 'no show' : 'trade'));
-    if (right.childNodes.length) body.appendChild(right);
+    if (!right.childNodes.length && interactive) right.appendChild(el('span', 'amt soft', 'add $'));
     li.appendChild(body);
+    if (right.childNodes.length) li.appendChild(right);
     return li;
+  }
+  function editPrice(v, li, right) {
+    var box = el('span', 'right price-edit');
+    var inp = el('input', 'price-input');
+    inp.type = 'text'; inp.inputMode = 'decimal'; inp.enterKeyHint = 'done';
+    inp.setAttribute('aria-label', 'Price for ' + v.name);
+    inp.placeholder = '$';
+    inp.value = v.amt != null ? String(v.amt) : '';
+    box.appendChild(inp);
+    li.replaceChild(box, right);
+    var done = false;
+    function finish(keep) {
+      if (done) return; done = true;
+      if (keep) {
+        var raw = inp.value.replace(/[$,\s]/g, '');
+        var val = raw === '' ? null : parseFloat(raw);
+        if (raw !== '' && !(val >= 0 && /^\d+(\.\d{1,2})?$/.test(raw))) { say('That price didn\u2019t look right, so nothing changed.', false); render(); return; }
+        if (val !== v.amt) { v.amt = val; save(); say(v.name + (val == null ? ': price taken off' : ': ' + money(val))); }
+      }
+      render();
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false); });
+    inp.addEventListener('blur', function () { finish(true); });
+    inp.focus(); inp.select();
   }
   function cloudCard(title, sub) {
     var c = el('div', 'cloud');
