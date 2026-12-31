@@ -101,11 +101,18 @@
     var after = m[4].replace(/(\d)\s+(am|pm)\b/g, '$1$2').trim();
     var toks = after ? after.split(' ') : [];
     var time = null, tmin = null, status = '', notes = [], money = [];
-    var depSeen = false, depSent = null, inlineCheck = false, inlineCross = false;
+    var depSeen = false, depSent = null, inlineCross = false, depCheck = false, priceCheck = false;
+    var leadMark = mark;
+    var DEPSTATE = /^(sent|received|recieved|in|done|paid|not|no)$/;
 
     for (var k = 0; k < toks.length; k++) {
       var orig = toks[k];
-      if (orig.replace(CHECKS, '') !== orig) inlineCheck = true;
+      if (orig.replace(CHECKS, '') !== orig) {
+        // a check mark belongs to the deposit when it sits on or right after the deposit words, else to the price
+        var bare = strip(orig), before = strip(toks[k - 1]);
+        if (DEPWORD.test(bare) || (DEPSTATE.test(bare) && (depSeen || DEPWORD.test(before))) || (!bare && (DEPWORD.test(before) || (depSeen && DEPSTATE.test(before))))) depCheck = true;
+        else priceCheck = true;
+      }
       if (orig.replace(CROSSES, '') !== orig) inlineCross = true;
       if (/!$/.test(orig.replace(CHECKS, '').replace(CROSSES, ''))) notes.push('!');
       var tok = strip(orig).replace(/^[(]+|[)]+$/g, '');
@@ -159,10 +166,10 @@
     if (depSeen) {
       var sent = depSent;
       if (sent == null && inlineCross) sent = false;
-      if (sent == null && inlineCheck) sent = true;
-      else if (depSent != null && inlineCheck && mark == null) mark = true; // words already say the deposit; a check by the price means paid
+      if (sent == null && depCheck) sent = true;
+      if (priceCheck) { if (sent == null) sent = true; else if (mark == null) mark = true; } // "deposit sent 105✓": paid
       dep = { sent: sent, amt: depAmt };
-    } else if (inlineCheck && mark == null) {
+    } else if (priceCheck && mark == null) {
       mark = true; // a check mark by the price, with no deposit on the line, means paid
     }
 
@@ -179,7 +186,8 @@
       dep: dep,
       note: notes.join(' ').replace(/\s+/g, ' ').trim().slice(0, 80),
       status: status,
-      mark: mark
+      mark: mark,
+      leadMark: leadMark
     };
   }
   function money0(n) { return '$' + (Math.round(n * 100) / 100); }
@@ -226,11 +234,11 @@
   }
 
   // A pasted note. opts.today, opts.marks (line index -> true/false, from the pasted checklist if it carried ticks).
-  // Returns { visits, skipped, repeats, stopped, order }.
+  // Returns { visits, skipped, repeats, stopped, order, ticks } (ticks: lines whose checklist tick came across).
   function parseNote(text, opts) {
     opts = opts || {};
     var lines = String(text || '').split(/\r?\n/);
-    var parts = [], skipped = [], stopped = 0;
+    var parts = [], skipped = [], stopped = 0, ticks = 0;
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i];
       if (!line.trim()) continue;
@@ -238,7 +246,8 @@
       if ((tags && tags.length >= 2) || /^\s*#[^\s#]/.test(line)) { stopped = lines.slice(i).filter(function (l) { return l.trim(); }).length; break; }
       var p = parseParts(line);
       if (!p) { skipped.push(line.trim()); continue; }
-      if (opts.marks && opts.marks[i] != null && p.mark == null) p.mark = opts.marks[i];
+      if (opts.marks && opts.marks[i] != null && p.leadMark == null) { p.mark = opts.marks[i]; p.leadMark = opts.marks[i]; }
+      if (p.leadMark != null) ticks++;
       p.src = line.trim().slice(0, 160);
       parts.push(p);
     }
@@ -253,7 +262,7 @@
       seen[key] = true;
       visits.push(v);
     });
-    return { visits: visits, skipped: skipped, repeats: repeats, stopped: stopped, order: ys.order };
+    return { visits: visits, skipped: skipped, repeats: repeats, stopped: stopped, order: ys.order, ticks: ticks };
   }
   function sameKey(v) {
     return [v.name.toLowerCase(), v.date, v.time || '', v.amt == null ? '' : v.amt, v.status || ''].join('|');

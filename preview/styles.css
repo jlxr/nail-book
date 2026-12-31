@@ -7,7 +7,7 @@
   --chip-ink:#3A2418;
   --month-bg:#4A4128;--month-text:#FFE9A0;--month-sub:#F0DDA0;
   --owe-bg:#5A3034;--owe-row:#4A2B33;--owe-text:#FFC2A6;--owe-sub:#F7C9B5;
-  --good-bg:#2F4A3A;--good-sub:#CDEFD9;
+  --good-bg:#2F4A3A;--good-sub:#CDEFD9;--time-text:#A8E6C0;
   --field:#4A3650;--danger:#FF9C9C;
   --shadow:0 3px 0 var(--ink);
 }
@@ -17,11 +17,12 @@
     --text:#4A2E22;--sub:#7E5646;--muted:#8A6252;
     --month-bg:#FFF1B8;--month-text:#4A2E22;--month-sub:#6E5226;
     --owe-bg:#FFDCCB;--owe-row:#FFF0E8;--owe-text:#8A3018;--owe-sub:#9A3B1F;
-    --good-bg:#DDF3E4;--good-sub:#3F6B4E;
+    --good-bg:#DDF3E4;--good-sub:#3F6B4E;--time-text:#2F7A50;
     --field:#FFF7EE;--danger:#B3261E;
   }
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Nunito,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -86,7 +87,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .item.owes .meta{color:var(--owe-sub)}
 .right{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:46%;text-align:right}
 .amt{font-size:17px;font-weight:800;white-space:nowrap}
-.amt.time-big{font-size:16px;color:var(--mint)}
+.amt.time-big{font-size:16px;color:var(--time-text)}
 .amt.soft{font-size:13px;font-weight:700;color:var(--muted)}
 .item.owes .amt{color:var(--owe-text)}
 .item.owes .amt.soft{color:var(--owe-sub)}
@@ -150,7 +151,6 @@ details.fold[open]>summary .hint.show::after{content:'Hide'}
 .foot{margin:20px 6px 0;font-size:12px;color:var(--muted);line-height:1.4}
 .sheet{width:min(520px,100vw);max-width:100vw;margin:auto auto 0;border:2.5px solid var(--ink);border-bottom:0;border-radius:24px 24px 0 0;background:var(--panel);color:var(--text);padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
 .sheet.at-top{margin:calc(env(safe-area-inset-top) + 8px) auto auto;width:min(520px,calc(100vw - 16px));border:2.5px solid var(--ink);border-radius:24px;padding:16px 16px 14px;max-height:calc(100vh - env(safe-area-inset-top) - 16px);max-height:calc(100dvh - env(safe-area-inset-top) - 16px);overflow-y:auto}
-.sheet.tall{min-height:min(560px,80vh)}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sheet-head h2{margin:0!important}
 .row.sticky{position:sticky;bottom:-14px;background:var(--panel);padding:10px 0 4px;margin-top:8px}

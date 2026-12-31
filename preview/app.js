@@ -496,7 +496,7 @@
     if (!text.trim()) { $('importResult').hidden = true; setAdd(); return; }
     var r = P.parseNote(text, { today: new Date(), marks: marksFromPaste });
     var m = M.matchImport(store.visits, r.visits);
-    sawTicks = r.visits.some(function (v) { return v.paid !== null; });
+    sawTicks = r.ticks > 0;
     pending = m.fresh.map(function (v, i) { v.id = newId(); v.created = Date.now() + i; v.ticked = v.paid; return v; });
     fixes = m.yearFixes;
     applyPastToggle();
@@ -504,9 +504,9 @@
     if (m.same) bits.push((m.same === 1 ? '1 line is' : m.same + ' lines are') + ' already in your book' + (fixes.length ? ' (' + plural(fixes.length, 'year', 'years') + ' corrected)' : '') + '.');
     if (r.repeats) bits.push(plural(r.repeats, 'repeated line was', 'repeated lines were') + ' left out.');
     if (r.stopped) bits.push('Stopped at your hashtags.');
-    if (pending.length) bits.push(sawTicks ? 'Your ticks came across. Check them below.' : 'Ticks don\u2019t come across from Notes, so check who\u2019s paid.');
+    if (pending.length) bits.push(sawTicks ? 'Your ticks came across. Check them below.' : 'Ticks don\u2019t come across from Notes, so check who\u2019s paid: tap a heart to change it.');
     $('importSummary').textContent = bits.join(' ');
-    $('importPastRow').hidden = sawTicks || !pending.some(function (v) { return v.date < today(); });
+    $('importPastRow').hidden = !pending.some(function (v) { return v.date < today() && v.ticked == null && !v.status; });
     var box = $('importSkippedBox');
     if (r.skipped.length) {
       box.hidden = false;
