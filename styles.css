@@ -27,11 +27,11 @@ button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .app{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 28px)}
-.top{display:flex;align-items:center;gap:10px}
+.top{display:flex;align-items:center;gap:8px}
 .mascot{width:44px;height:52px;flex:none}
-h1{margin:0;flex:1;font-size:30px;font-weight:800;letter-spacing:-.3px}
-.top-actions{display:flex;gap:6px}
-.pill{min-height:44px;padding:0 14px;border-radius:999px;border:2.5px solid var(--ink);background:var(--panel);color:var(--text);font-size:15px;font-weight:700;box-shadow:0 2px 0 var(--ink)}
+h1{margin:0;flex:1;min-width:0;font-size:clamp(24px,6.8vw,30px);font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;gap:6px;flex:none}
+.pill{min-height:44px;padding:0 11px;border-radius:999px;border:2.5px solid var(--ink);background:var(--panel);color:var(--text);font-size:14px;font-weight:700;box-shadow:0 2px 0 var(--ink)}
 .banner{margin:10px 0 0;padding:10px 14px;border-radius:18px;border:2px solid var(--ink);background:var(--panel);color:var(--sub);font-size:14px;line-height:1.35}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .card{position:relative;border:2.5px solid var(--ink);border-radius:22px;padding:8px 12px 12px;box-shadow:var(--shadow)}
