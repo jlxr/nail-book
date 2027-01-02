@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2A1F2D" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFF7EE" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nail Book">
+<title>Nail Book</title>
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=3">
+<link rel="stylesheet" href="styles.css?v=2027.01.02">
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <svg class="mascot float" viewBox="0 0 44 52" aria-hidden="true">
+      <rect x="15" y="2" width="14" height="14" rx="4" fill="#7A4B36" stroke="#5B3A29" stroke-width="2.5"/>
+      <rect x="11" y="15" width="22" height="6" rx="3" fill="#FFD9B8" stroke="#5B3A29" stroke-width="2.5"/>
+      <rect x="5" y="20" width="34" height="30" rx="12" fill="#FF9EB8" stroke="#5B3A29" stroke-width="2.5"/>
+      <rect x="10" y="24" width="4" height="9" rx="2" fill="#FFFFFF" opacity="0.75"/>
+      <circle cx="17" cy="34" r="1.9" fill="#5B3A29"/>
+      <circle cx="27" cy="34" r="1.9" fill="#5B3A29"/>
+      <path d="M19.5 38 Q22 40.5 24.5 38" fill="none" stroke="#5B3A29" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="13" cy="38.5" rx="2.6" ry="1.6" fill="#FF6F91" opacity="0.55"/>
+      <ellipse cx="31" cy="38.5" rx="2.6" ry="1.6" fill="#FF6F91" opacity="0.55"/>
+    </svg>
+    <h1>Nail Book</h1>
+    <div class="top-actions">
+      <button type="button" class="pill round" id="openMore" aria-label="Menu: import and backups">&#8943;</button>
+    </div>
+  </header>
+
+  <p class="banner" id="installTip" hidden>Tip: add this to your Home Screen first (Share, then Add to Home Screen) and open it from there. Visits saved in Safari don't carry over to the Home Screen app.</p>
+  <div class="banner notice" id="notice" hidden>
+    <p id="noticeText"></p>
+    <div class="row tight"><span class="grow"></span><button type="button" class="ghost small" id="noticeNo"></button><button type="button" class="primary small" id="noticeYes"></button></div>
+  </div>
+
+  <section id="viewBook" aria-label="Book">
+    <section class="cards" aria-label="Totals">
+      <div class="card month">
+        <div class="card-label" id="monthLabel">This month</div>
+        <div class="card-big" id="monthTotal">$0</div>
+        <div class="card-sub" id="monthCount">0 paid</div>
+      </div>
+      <div class="card owed">
+        <div class="card-label">Owed</div>
+        <div class="card-big" id="owedTotal">$0</div>
+        <div class="card-sub" id="owedCount">0 clients</div>
+      </div>
+    </section>
+
+    <form class="add" id="addForm" autocomplete="off">
+      <label for="addInput" class="vh">Add a visit</label>
+      <div class="add-row">
+        <input id="addInput" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Type a visit here…">
+        <button type="submit" class="plus" aria-label="Add visit">+</button>
+      </div>
+      <ul class="list preview" id="addPreview" hidden aria-live="polite"></ul>
+      <p class="msg" id="msg" aria-live="polite" hidden></p>
+    </form>
+
+    <div id="lists"></div>
+  </section>
+
+  <section id="viewCal" aria-label="Calendar" hidden>
+    <div class="cal-head">
+      <button type="button" class="step" id="calPrev" aria-label="Previous month">&#8249;</button>
+      <div class="cal-title"><h2 id="calMonth">Month</h2><span id="calSum" class="hint"></span></div>
+      <button type="button" class="step" id="calNext" aria-label="Next month">&#8250;</button>
+    </div>
+    <div class="cal" role="grid" aria-labelledby="calMonth">
+      <div class="cal-dow" role="row"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div class="cal-key"><span><i class="dot up"></i>Booked</span><span><i class="dot paid"></i>Paid</span><span><i class="dot owes"></i>Owes</span><span><i class="dot other"></i>No show or trade</span></div>
+    <div id="calDay"></div>
+  </section>
+
+</main>
+
+<p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+<nav class="tabs" aria-label="Views">
+  <button type="button" class="tab on" id="tabBook" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span>Book</span>
+  </button>
+  <button type="button" class="tab" id="tabCal" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="1.6" fill="currentColor"/></svg>
+    <span>Calendar</span>
+  </button>
+</nav>
+
+<dialog id="editDialog" class="sheet at-top">
+  <form method="dialog" id="editForm">
+    <h2 id="editTitle">Change visit</h2>
+    <ul class="list preview" id="editPreview" aria-live="polite"></ul>
+    <label for="editLine">Type it like your note</label>
+    <input id="editLine" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <p class="msg" id="editMsg"></p>
+    <div class="opts">
+      <label class="check"><input type="checkbox" id="editPaid"> Paid</label>
+      <div class="seg" role="group" aria-label="Deposit">
+        <span class="seg-label">Deposit</span>
+        <button type="button" data-dep="none">None</button>
+        <button type="button" data-dep="no">Not sent</button>
+        <button type="button" data-dep="yes">Sent</button>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" class="danger" id="editDelete">Delete</button>
+      <span class="grow"></span>
+      <button type="button" class="ghost" id="editCancel">Cancel</button>
+      <button type="submit" class="primary" id="editSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="importDialog" class="sheet at-top tall">
+  <form method="dialog" id="importForm">
+    <div class="sheet-head"><h2>Import from your note</h2><button type="button" class="ghost small" id="importCancel">Cancel</button></div>
+    <p class="help" id="importHelp">In Notes, select all, copy, and paste here. Lines after your hashtags are left out.</p>
+    <label for="importText" class="vh">Pasted note</label>
+    <textarea id="importText" rows="5" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ava nails jan 12 6pm&#10;bella nails dec 11 105"></textarea>
+    <div id="importResult" hidden>
+      <p class="help" id="importSummary"></p>
+      <label class="check" id="importPastRow"><input type="checkbox" id="importPast" checked> Past visits are paid</label>
+      <ul class="list" id="importList"></ul>
+      <details class="skipped" id="importSkippedBox" hidden><summary id="importSkippedHead"></summary><p class="help" id="importSkipped"></p></details>
+    </div>
+    <div class="row sticky">
+      <span class="grow"></span>
+      <button type="button" class="primary" id="importAdd" disabled>Add</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="moreDialog" class="sheet">
+  <form method="dialog">
+    <div class="sheet-head"><h2>Menu</h2><button type="button" class="ghost small" id="moreClose">Done</button></div>
+    <div class="stack">
+      <button type="button" class="primary" id="openImport">Import from your note</button>
+    </div>
+    <h3 class="menu-h">Backups</h3>
+    <p class="help" id="backupWhen"></p>
+    <div class="stack">
+      <button type="button" class="ghost" id="backupSave">Save a copy to Files</button>
+      <button type="button" class="ghost" id="backupCopy">Copy as text for Notes</button>
+      <label class="ghost filebtn" for="restoreFile">Restore from a file</label>
+      <input type="file" id="restoreFile" accept=".json,application/json" class="vh">
+    </div>
+    <details class="copies" id="copiesBox"><summary>Earlier copies on this phone</summary><ul class="list" id="copiesList"></ul></details>
+    <p class="msg" id="backupMsg" aria-live="polite"></p>
+    <p class="help small-print">Everything stays on this phone. Tap a circle when a client pays, and tap a visit to change it. Updates load by themselves and never touch your visits.</p>
+    <p class="help small-print" id="appVersion"></p>
+  </form>
+</dialog>
+
+<script src="parse.js?v=2027.01.02"></script>
+<script src="model.js?v=2027.01.02"></script>
+<script src="app.js?v=2027.01.02"></script>
+</body>
+</html>
