@@ -1,7 +1,7 @@
 /* Nail Book offline cache. Same-site files only; nothing is sent anywhere.
    Online, every file is checked with the site each time (so an update shows on the next open);
    offline, the copy on the phone is used. Her visits are never in this cache, and no update touches them. */
-var VERSION = '2027.01.02';
+var VERSION = '2027.01.02-9';
 var CACHE = 'nail-book-' + VERSION;
 var FILES = ['./', 'index.html', 'styles.css', 'parse.js', 'model.js', 'app.js'];
 self.addEventListener('install', function (e) {

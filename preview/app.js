@@ -8,7 +8,7 @@
     return;
   }
   // VERSION must match version.json, sw.js and the ?v= links in index.html (tests/test.js checks).
-  var VERSION = '2027.01.02';
+  var VERSION = '2027.01.02-9';
   var KEY = 'nailbook.v2', OLD_KEY = 'nailbook.v1', COPIES = 'nailbook.copies';
   var MONTHFULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
