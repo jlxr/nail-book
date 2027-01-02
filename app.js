@@ -7,6 +7,8 @@
     try { if (!sessionStorage.getItem('nb-reloaded')) { sessionStorage.setItem('nb-reloaded', '1'); location.reload(); } } catch (e) { /* ignore */ }
     return;
   }
+  // VERSION must match version.json, sw.js and the ?v= links in index.html (tests/test.js checks).
+  var VERSION = '2027.01.02';
   var KEY = 'nailbook.v2', OLD_KEY = 'nailbook.v1', COPIES = 'nailbook.copies';
   var MONTHFULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -63,6 +65,17 @@
     }
   }
   var store = load();
+  // First run of a new version: keep a copy of the book on this phone before anything else runs,
+  // so an update can always be undone from Menu > Earlier copies. Only one such copy is kept.
+  if (store.appVersion !== VERSION) {
+    if (store.visits.length) {
+      var kept = readCopies().filter(function (c) { return c.label !== 'Before an app update'; });
+      try { localStorage.setItem(COPIES, JSON.stringify(kept)); } catch (e) { /* addCopy trims if full */ }
+      addCopy(store.visits, 'Before an app update');
+    }
+    store.appVersion = VERSION;
+    try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* saved again on the next change */ }
+  }
   // One-time clean-up of a paste that had a year after each date (read as a price before this fix).
   if (!store.repairedYearPrice) {
     var rep = M.repairYearPrices(store.visits);
@@ -753,13 +766,46 @@
   // ---------- install tip, offline, and a new day ----------
   var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   if (!standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) $('installTip').hidden = false;
+  var swReg = null;
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) { swReg = r; }).catch(function () {});
   }
+  // ---------- updates ----------
+  // An iPhone Home Screen app usually resumes where it was instead of starting again, so it
+  // never sees a new version by itself. Each time Nail Book comes to the front it asks the site
+  // which version is live; if it's newer, it reloads, unless she's in the middle of typing or
+  // a sheet is open, in which case it waits for the next time she opens it. Her visits are in
+  // this phone's storage, which a reload never touches.
+  function busy() {
+    if (document.querySelector('dialog[open]') || document.querySelector('.price-edit')) return true;
+    var a = document.activeElement;
+    return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.value);
+  }
+  var checking = false;
+  function checkForUpdate() {
+    if (checking || !navigator.onLine || location.protocol !== 'https:' || !window.fetch) return;
+    checking = true;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      checking = false;
+      var live = j && typeof j.version === 'string' ? j.version : null;
+      if (!live || live === VERSION || busy()) return;
+      var tried = null; try { tried = sessionStorage.getItem('nailbook.reloadedFor'); } catch (e) { /* private mode */ }
+      if (tried === live) return; // tried once this session; the site may still be publishing
+      try { sessionStorage.setItem('nailbook.reloadedFor', live); sessionStorage.setItem('nailbook.justUpdated', '1'); } catch (e) { return; }
+      var go = function () { location.reload(); };
+      if (swReg && swReg.update) swReg.update().then(go, go); else go();
+    }).catch(function () { checking = false; });
+  }
+  try { if (sessionStorage.getItem('nailbook.justUpdated')) { sessionStorage.removeItem('nailbook.justUpdated'); setTimeout(function () { say('Nail Book updated \u2665'); }, 400); } } catch (e) { /* ignore */ }
+  $('appVersion').textContent = 'Version ' + VERSION;
   var shownDay = today();
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && today() !== shownDay) { shownDay = today(); calDay = shownDay; calMonth = shownDay.slice(0, 7); render(); }
+    if (document.visibilityState !== 'visible') return;
+    if (today() !== shownDay) { shownDay = today(); calDay = shownDay; calMonth = shownDay.slice(0, 7); render(); }
+    checkForUpdate();
   });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) checkForUpdate(); });
+  setTimeout(checkForUpdate, 1500);
 
   render();
 })();

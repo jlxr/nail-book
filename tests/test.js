@@ -205,4 +205,35 @@ t('repair: visits priced as a year are read again, repeats of older visits go', 
   var again = M.repairYearPrices(r.visits); assert.strictEqual(again.removed, 0);
 });
 
+// ---------- updates arrive by themselves; the Home Screen app's identity never changes ----------
+var fs = require('fs'), path = require('path');
+function file(f) { return fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); }
+t('one version everywhere', function () {
+  var v = JSON.parse(file('version.json')).version;
+  assert.ok(/^\d{4}\.\d{2}\.\d{2}(-\d+)?$/.test(v));
+  assert.ok(file('app.js').indexOf("var VERSION = '" + v + "'") >= 0, 'app.js VERSION');
+  assert.ok(file('sw.js').indexOf("var VERSION = '" + v + "'") >= 0, 'sw.js VERSION');
+  var html = file('index.html');
+  ['styles.css', 'parse.js', 'model.js', 'app.js'].forEach(function (f) { assert.ok(html.indexOf(f + '?v=' + v + '"') >= 0, f + ' link'); });
+});
+t('Home Screen name, icon and address stay the same', function () {
+  // iPhone saves the name and icon when the app is added and never reads them again, and a new
+  // address or id would be a different app. Changing any of these means removing and re-adding it.
+  var m = JSON.parse(file('manifest.webmanifest'));
+  assert.strictEqual(m.id, '/nail-book/'); assert.strictEqual(m.name, 'Nail Book'); assert.strictEqual(m.short_name, 'Nail Book');
+  assert.strictEqual(m.start_url, './'); assert.strictEqual(m.scope, './'); assert.strictEqual(m.display, 'standalone');
+  assert.strictEqual(m.icons[0].src, 'icons/icon-180.png?v=3');
+  var html = file('index.html');
+  assert.ok(html.indexOf('<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=3">') >= 0);
+  assert.ok(html.indexOf('<meta name="apple-mobile-web-app-title" content="Nail Book">') >= 0);
+  assert.ok(html.indexOf('<link rel="manifest" href="manifest.webmanifest?v=3">') >= 0);
+  assert.ok(fs.statSync(path.join(__dirname, '..', 'icons', 'icon-180.png')).size > 5000);
+});
+t('the worker never keeps her visits and always checks for new files', function () {
+  var sw = file('sw.js');
+  assert.ok(sw.indexOf("version\\.json") >= 0 && sw.indexOf("cache: 'no-cache'") >= 0);
+  assert.ok(sw.indexOf('localStorage') < 0 && sw.indexOf('nailbook.v') < 0);
+  assert.ok(file('app.js').indexOf("KEY = 'nailbook.v2'") >= 0, 'storage key unchanged');
+});
+
 console.log(n + ' tests passed');
